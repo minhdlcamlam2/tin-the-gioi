@@ -90,12 +90,16 @@ const raw=g(e,'media:description')||g(e,'description')||g(e,'summary')||g(e,'con
 let img=th?th.getAttribute('url')||'':'';if(!img){const m=/<img[^>]+src=["']([^"']+)/i.exec(raw);if(m)img=m[1]}
 const dt=Date.parse(g(e,'pubDate')||g(e,'published')||g(e,'updated'))||0;
 return{sid,title:strip(g(e,'title')),link,vid,img,dt,desc:strip(raw).slice(0,700)}}).filter(i=>i.title)}
-async function tr(t){const r=await tf('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=vi&dt=t&q='+encodeURIComponent(t));const j=await r.json();return j[0].map(x=>x[0]).join('')}
+const UA={headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'}};let LASTERR='';
+async function tr(t){const tries=[
+async()=>{const r=await tf('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=vi&dt=t&q='+encodeURIComponent(t),UA);if(r.status&&r.status!=200)throw new Error('Google '+r.status);const j=await r.json();return j[0].map(x=>x[0]).join('')},
+async()=>{const r=await tf('https://api.mymemory.translated.net/get?langpair=en|vi&q='+encodeURIComponent(t.slice(0,480)),UA);const j=await r.json();const x=j.responseData&&j.responseData.translatedText;if(!x||/MYMEMORY WARNING/i.test(x))throw new Error('MyMemory hết lượt');return x}];
+for(const f of tries){try{return await f()}catch(e){LASTERR=String(e&&e.message||e)}}throw new Error(LASTERR)}
 function saveC(){if(Object.keys(C).length>2500)C={};sv('tt_c',C)}
 async function transTitles(items){const need=items.filter(i=>!C[i.title]);if(!need.length)return;
 try{const out=(await tr(need.map(i=>i.title).join('\n'))).split('\n');
 if(out.length==need.length)need.forEach((i,k)=>C[i.title]=out[k].trim());else throw 0}
-catch(e){for(const i of need){try{C[i.title]=await tr(i.title)}catch(x){}}}
+catch(e){for(const i of need){try{C[i.title]=await tr(i.title)}catch(x){$st('Dịch lỗi: '+x.message);break}}}
 saveC();render()}
 async function load(s){delete ERR[s.id];$st('Đang tải '+s.name+'…');
 try{const r=await tf(s.url);if(r.status&&r.status>=400)throw new Error('HTTP '+r.status);DATA[s.id]=parse(await r.text(),s.id);render();transTitles(DATA[s.id])}
@@ -116,7 +120,7 @@ document.getElementById('x').onclick=()=>{speechSynthesis.cancel();rd.classList.
 document.getElementById('op').onclick=()=>openU(i.link||'https://www.youtube.com/watch?v='+i.vid);
 document.getElementById('hd').onclick=()=>{S.on[i.sid]=false;sv('tt_s',S);rd.classList.remove('on');drawSrc();render()};
 document.getElementById('sp').onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((C[i.title]||i.title)+'. '+(vi||''));u.lang='vi-VN';speechSynthesis.speak(u);if(!speechSynthesis.getVoices().some(v=>v.lang.startsWith('vi')))alert('Windows chưa có giọng tiếng Việt. Vào Cài đặt > Thời gian và ngôn ngữ > Giọng nói để thêm.')};
-if(i.desc&&!vi){try{vi=C[i.desc]=await tr(i.desc);saveC()}catch(e){vi='Không dịch được. Hãy mở bài gốc để đọc.'}}
+if(i.desc&&!vi){try{vi=C[i.desc]=await tr(i.desc);saveC()}catch(e){vi='Không dịch được ('+LASTERR+'). Hãy mở bài gốc để đọc.'}}
 const p=document.getElementById('ds');if(p){p.textContent=vi||'Bài này không có tóm tắt. Hãy mở bài gốc.';p.className=''}}
 document.getElementById('srcs').onchange=e=>{const id=e.target.dataset.id;if(!id)return;S.on[id]=e.target.checked;sv('tt_s',S);const s=all().find(x=>x.id==id);if(e.target.checked&&!DATA[id])load(s);else render()};
 document.getElementById('srcs').onclick=e=>{const id=e.target.dataset.del;if(!id)return;e.preventDefault();S.custom=S.custom.filter(s=>s.id!=id);delete DATA[id];sv('tt_s',S);drawSrc();render()};

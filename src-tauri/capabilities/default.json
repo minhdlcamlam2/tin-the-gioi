@@ -1,0 +1,3 @@
+{"identifier":"default","windows":["main"],"permissions":["core:default",
+{"identifier":"http:default","allow":[{"url":"https://**"},{"url":"http://**"}]},
+{"identifier":"opener:allow-open-url","allow":[{"url":"https://**"},{"url":"http://**"}]}]}

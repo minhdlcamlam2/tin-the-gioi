@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Tin Thế Giới</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--tx:#14203a;--mu:#64708a;--ac:#2f6bff;--bd:#dde3ee;--chip:#e6ebf5;--sb:#0d1930;--sbt:#c9d4ec}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1120;--card:#121c33;--tx:#e8edf8;--mu:#8a97b3;--ac:#6f9bff;--bd:#1f2b47;--chip:#1a2644;--sb:#070d1a}}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-columns:276px 1fr;background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden}
+aside{background:var(--sb);color:var(--sbt);overflow:auto;padding:18px 14px}
+.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:#fff;margin-bottom:18px}
+.grp{font-size:12px;color:#7f8eb0;margin:16px 6px 6px;font-weight:600}
+.row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;cursor:pointer}
+.row:hover{background:rgba(255,255,255,.07)}
+.row input{accent-color:var(--ac);width:16px;height:16px}
+.row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row b{font-weight:400;opacity:.6;font-size:12px}
+.add{margin-top:18px;padding:10px;border-radius:10px;background:rgba(255,255,255,.06)}
+.add input{width:100%;margin:4px 0;padding:7px 9px;border-radius:7px;border:1px solid #2a3a5e;background:#0a1428;color:#fff;font:inherit}
+button{font:inherit;cursor:pointer}
+.add button,.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:7px 14px}
+.btn.g{background:var(--chip);color:var(--tx)}
+main{display:flex;flex-direction:column;min-width:0}
+.top{display:flex;gap:12px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--bd);background:var(--card)}
+.top input[type=text]{flex:1;max-width:360px;padding:8px 12px;border-radius:9px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+.top label{color:var(--mu);display:flex;gap:6px;align-items:center}
+#st{color:var(--mu);margin-left:auto;font-size:13px}
+#feed{flex:1;overflow:auto;padding:20px 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;align-content:start}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.card:hover{border-color:var(--ac)}
+.th{height:150px;background:var(--chip) center/cover}
+.pl{position:relative}.pl:after{content:"▶";position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.7);color:#fff;padding:2px 9px;border-radius:6px;font-size:12px}
+.cb{padding:12px 14px 14px}
+.mt{font-size:12px;color:var(--mu);margin-bottom:4px}.mt i{font-style:normal;color:var(--ac);font-weight:600}
+.card h3{margin:0;font-size:16px;line-height:1.35}
+.wait{opacity:.55}
+.og{font-size:12px;color:var(--mu);margin-top:6px;font-style:italic}
+.empty{grid-column:1/-1;text-align:center;color:var(--mu);padding:80px 0}
+#rd{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:var(--card);border-left:1px solid var(--bd);box-shadow:-12px 0 40px rgba(0,0,0,.25);overflow:auto;padding:20px 24px;transform:translateX(105%);transition:transform .2s}
+#rd.on{transform:none}
+#rd h2{font-size:22px;line-height:1.3;margin:12px 0 6px}
+#rd .m{width:100%;border-radius:10px;margin-top:8px;aspect-ratio:16/9;object-fit:cover;border:0;background:#000}
+#rd p{font-size:15.5px;line-height:1.7;max-width:62ch}
+.bt{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.hint{font-size:12px;color:var(--mu)}
+</style></head>
+<body>
+<aside>
+<div class="brand"><svg width="30" height="30" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#2f6bff"/><g fill="none" stroke="#fff" stroke-width="3.5"><circle cx="32" cy="32" r="17"/><ellipse cx="32" cy="32" rx="7" ry="17"/><path d="M15 32h34"/></g></svg>Tin Thế Giới</div>
+<div id="srcs"></div>
+<div class="add"><b>Thêm nguồn</b>
+<input id="an" placeholder="Tên nguồn (tùy chọn)"><input id="au" placeholder="Link RSS hoặc mã kênh YouTube (UC…)"><button id="ab">Thêm nguồn</button></div>
+</aside>
+<main>
+<div class="top"><input type="text" id="q" placeholder="Lọc theo từ khóa"><label><input type="checkbox" id="og"> Hiện tiêu đề gốc</label><button class="btn g" id="rf">Làm mới</button><span id="st"></span></div>
+<div id="feed"></div>
+</main>
+<section id="rd"></section>
+<script>
+const T=window.__TAURI__,tf=T&&T.http?T.http.fetch:fetch,openU=u=>T&&T.opener?T.opener.openUrl(u):window.open(u);
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const YT=id=>'https://www.youtube.com/feeds/videos.xml?channel_id='+id;
+const W='Tin thế giới',A='AI và phần mềm',V='Video YouTube';
+const DEF=[
+['bbc','BBC World',W,'https://feeds.bbci.co.uk/news/world/rss.xml',1],
+['gua','The Guardian',W,'https://www.theguardian.com/world/rss',1],
+['nyt','New York Times',W,'https://rss.nytimes.com/services/xml/rss/nyt/World.xml',0],
+['npr','NPR',W,'https://feeds.npr.org/1001/rss.xml',0],
+['ver','The Verge',A,'https://www.theverge.com/rss/index.xml',1],
+['tc','TechCrunch',A,'https://techcrunch.com/feed/',1],
+['ars','Ars Technica',A,'https://feeds.arstechnica.com/arstechnica/index',0],
+['wir','Wired',A,'https://www.wired.com/feed/rss',0],
+['mit','MIT Technology Review',A,'https://www.technologyreview.com/feed/',1],
+['vb','VentureBeat AI',A,'https://venturebeat.com/category/ai/feed/',0],
+['hf','Hugging Face Blog',A,'https://huggingface.co/blog/feed.xml',0],
+['hn','Hacker News',A,'https://hnrss.org/frontpage',0],
+['ph','Product Hunt (app mới)',A,'https://www.producthunt.com/feed',0],
+['fs','Fireship',V,YT('UCsBjURrPoezykLs9EqgamOA'),1],
+['tmp','Two Minute Papers',V,YT('UCbfYPyITQ-7l4upoX8nvctg'),0]
+].map(a=>({id:a[0],name:a[1],grp:a[2],url:a[3],on:a[4]}));
+let S=ld('tt_s',{on:{},custom:[]}),C=ld('tt_c',{}),DATA={},ERR={},cur=null;
+const all=()=>DEF.concat(S.custom),isOn=s=>s.id in S.on?S.on[s.id]:!!s.on;
+const g=(e,n)=>{const x=e.getElementsByTagName(n)[0];return x?x.textContent.trim():''};
+const strip=h=>new DOMParser().parseFromString(h,'text/html').body.textContent.replace(/\s+/g,' ').trim();
+function parse(xml,sid){const d=new DOMParser().parseFromString(xml,'text/xml');
+return [...d.querySelectorAll('item,entry')].slice(0,10).map(e=>{
+let link=g(e,'link');const a=e.querySelector('link[href]');if(!link&&a)link=a.getAttribute('href');
+const vid=g(e,'yt:videoId'),th=e.getElementsByTagName('media:thumbnail')[0]||e.getElementsByTagName('enclosure')[0];
+const raw=g(e,'media:description')||g(e,'description')||g(e,'summary')||g(e,'content');
+let img=th?th.getAttribute('url')||'':'';if(!img){const m=/<img[^>]+src=["']([^"']+)/i.exec(raw);if(m)img=m[1]}
+const dt=Date.parse(g(e,'pubDate')||g(e,'published')||g(e,'updated'))||0;
+return{sid,title:strip(g(e,'title')),link,vid,img,dt,desc:strip(raw).slice(0,700)}}).filter(i=>i.title)}
+async function tr(t){const r=await tf('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=vi&dt=t&q='+encodeURIComponent(t));const j=await r.json();return j[0].map(x=>x[0]).join('')}
+function saveC(){if(Object.keys(C).length>2500)C={};sv('tt_c',C)}
+async function transTitles(items){const need=items.filter(i=>!C[i.title]);if(!need.length)return;
+try{const out=(await tr(need.map(i=>i.title).join('\n'))).split('\n');
+if(out.length==need.length)need.forEach((i,k)=>C[i.title]=out[k].trim());else throw 0}
+catch(e){for(const i of need){try{C[i.title]=await tr(i.title)}catch(x){}}}
+saveC();render()}
+async function load(s){delete ERR[s.id];$st('Đang tải '+s.name+'…');
+try{const r=await tf(s.url);if(r.status&&r.status>=400)throw new Error('HTTP '+r.status);DATA[s.id]=parse(await r.text(),s.id);render();transTitles(DATA[s.id])}
+catch(e){ERR[s.id]=1;drawSrc()}$st('')}
+const $st=t=>document.getElementById('st').textContent=t;
+async function loadAll(){const on=all().filter(isOn);for(let i=0;i<on.length;i+=4)await Promise.all(on.slice(i,i+4).map(load));$st('Cập nhật '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}))}
+const ago=d=>{if(!d)return'';const m=(Date.now()-d)/6e4;return m<60?Math.max(1,m|0)+' phút trước':m<1440?(m/60|0)+' giờ trước':(m/1440|0)+' ngày trước'};
+function drawSrc(){const gs={};all().forEach(s=>(gs[s.grp]=gs[s.grp]||[]).push(s));
+document.getElementById('srcs').innerHTML=Object.keys(gs).map(k=>'<div class="grp">'+k+'</div>'+gs[k].map(s=>'<label class="row"><input type="checkbox" data-id="'+s.id+'"'+(isOn(s)?' checked':'')+'><span>'+esc(s.name)+'</span>'+(ERR[s.id]?'<b title="Không tải được nguồn này">lỗi</b>':'')+(s.custom?'<b data-del="'+s.id+'" title="Xóa nguồn">✕</b>':'')+'</label>').join('')).join('')}
+function render(){const q=document.getElementById('q').value.toLowerCase(),og=document.getElementById('og').checked,nm={};all().forEach(s=>nm[s.id]=s.name);
+const items=all().filter(isOn).flatMap(s=>DATA[s.id]||[]).filter(i=>!q||(i.title+(C[i.title]||'')).toLowerCase().includes(q)).sort((a,b)=>b.dt-a.dt);cur=items;
+document.getElementById('feed').innerHTML=items.length?items.map((i,k)=>'<div class="card" data-k="'+k+'">'+(i.vid||i.img?'<div class="th'+(i.vid?' pl':'')+'" style="background-image:url(\''+esc(i.img||'https://i.ytimg.com/vi/'+i.vid+'/hqdefault.jpg')+'\')"></div>':'')+'<div class="cb"><div class="mt"><i>'+esc(nm[i.sid])+'</i> • '+ago(i.dt)+'</div><h3 class="'+(C[i.title]?'':'wait')+'">'+esc(C[i.title]||i.title)+'</h3>'+(og&&C[i.title]?'<div class="og">'+esc(i.title)+'</div>':'')+'</div></div>').join(''):'<div class="empty">Chưa có tin. Hãy tích chọn nguồn ở cột bên trái.</div>'}
+async function openItem(i){const rd=document.getElementById('rd'),nm=all().find(s=>s.id==i.sid).name;
+const media=i.vid?'<iframe class="m" src="https://www.youtube-nocookie.com/embed/'+i.vid+'?cc_load_policy=1&cc_lang_pref=vi&hl=vi" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="hint">Bấm CC trong video và chọn dịch tự động sang tiếng Việt nếu chưa có phụ đề.</div>':i.img?'<img class="m" src="'+esc(i.img)+'">':'';
+rd.innerHTML='<button class="btn g" id="x">Đóng</button><h2>'+esc(C[i.title]||i.title)+'</h2><div class="hint">'+esc(nm)+' • '+ago(i.dt)+'</div>'+media+'<div class="bt"><button class="btn" id="sp">Đọc to</button><button class="btn g" id="op">Mở bài gốc</button><button class="btn g" id="hd">Ẩn nguồn này</button></div><p id="ds" class="wait">Đang dịch…</p><div class="hint">Tiêu đề gốc: '+esc(i.title)+'</div>';
+rd.classList.add('on');let vi=i.desc?C[i.desc]:'';
+document.getElementById('x').onclick=()=>{speechSynthesis.cancel();rd.classList.remove('on')};
+document.getElementById('op').onclick=()=>openU(i.link||'https://www.youtube.com/watch?v='+i.vid);
+document.getElementById('hd').onclick=()=>{S.on[i.sid]=false;sv('tt_s',S);rd.classList.remove('on');drawSrc();render()};
+document.getElementById('sp').onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((C[i.title]||i.title)+'. '+(vi||''));u.lang='vi-VN';speechSynthesis.speak(u);if(!speechSynthesis.getVoices().some(v=>v.lang.startsWith('vi')))alert('Windows chưa có giọng tiếng Việt. Vào Cài đặt > Thời gian và ngôn ngữ > Giọng nói để thêm.')};
+if(i.desc&&!vi){try{vi=C[i.desc]=await tr(i.desc);saveC()}catch(e){vi='Không dịch được. Hãy mở bài gốc để đọc.'}}
+const p=document.getElementById('ds');if(p){p.textContent=vi||'Bài này không có tóm tắt. Hãy mở bài gốc.';p.className=''}}
+document.getElementById('srcs').onchange=e=>{const id=e.target.dataset.id;if(!id)return;S.on[id]=e.target.checked;sv('tt_s',S);const s=all().find(x=>x.id==id);if(e.target.checked&&!DATA[id])load(s);else render()};
+document.getElementById('srcs').onclick=e=>{const id=e.target.dataset.del;if(!id)return;e.preventDefault();S.custom=S.custom.filter(s=>s.id!=id);delete DATA[id];sv('tt_s',S);drawSrc();render()};
+document.getElementById('feed').onclick=e=>{const c=e.target.closest('.card');if(c)openItem(cur[+c.dataset.k])};
+document.getElementById('ab').onclick=()=>{let u=document.getElementById('au').value.trim(),n=document.getElementById('an').value.trim();if(!u)return;
+const m=/channel_id=(UC[\w-]{22})/.exec(u)||/^(UC[\w-]{22})$/.exec(u);if(m)u=YT(m[1]);else if(!/^https?:\/\//.test(u)){alert('Hãy nhập link RSS bắt đầu bằng http hoặc mã kênh YouTube bắt đầu bằng UC.');return}
+const s={id:'c'+Date.now(),name:n||(m?'Kênh YouTube':new URL(u).hostname),grp:'Nguồn của bạn',url:u,on:1,custom:1};S.custom.push(s);sv('tt_s',S);document.getElementById('au').value='';document.getElementById('an').value='';drawSrc();load(s)};
+document.getElementById('q').oninput=render;document.getElementById('og').onchange=render;document.getElementById('rf').onclick=loadAll;
+drawSrc();render();loadAll();setInterval(loadAll,9e5);
+</script></body></html>

@@ -112,14 +112,37 @@ document.getElementById('srcs').innerHTML=Object.keys(gs).map(k=>'<div class="gr
 function render(){const q=document.getElementById('q').value.toLowerCase(),og=document.getElementById('og').checked,nm={};all().forEach(s=>nm[s.id]=s.name);
 const items=all().filter(isOn).flatMap(s=>DATA[s.id]||[]).filter(i=>!q||(i.title+(C[i.title]||'')).toLowerCase().includes(q)).sort((a,b)=>b.dt-a.dt);cur=items;
 document.getElementById('feed').innerHTML=items.length?items.map((i,k)=>'<div class="card" data-k="'+k+'">'+(i.vid||i.img?'<div class="th'+(i.vid?' pl':'')+'" style="background-image:url(\''+esc(i.img||'https://i.ytimg.com/vi/'+i.vid+'/hqdefault.jpg')+'\')"></div>':'')+'<div class="cb"><div class="mt"><i>'+esc(nm[i.sid])+'</i> • '+ago(i.dt)+'</div><h3 class="'+(C[i.title]?'':'wait')+'">'+esc(C[i.title]||i.title)+'</h3>'+(og&&C[i.title]?'<div class="og">'+esc(i.title)+'</div>':'')+'</div></div>').join(''):'<div class="empty">Chưa có tin. Hãy tích chọn nguồn ở cột bên trái.</div>'}
-async function openItem(i){const rd=document.getElementById('rd'),nm=all().find(s=>s.id==i.sid).name;
+let ACTX=null,SPK=0;
+function chunks(t){const out=[];(t.match(/[^.!?]+[.!?]*\s*/g)||[t]).forEach(x=>{x=x.trim();while(x.length>180){let k=x.lastIndexOf(' ',180);if(k<50)k=180;out.push(x.slice(0,k));x=x.slice(k).trim()}if(x)out.push(x)});return out}
+async function clip(t){const r=await tf('https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q='+encodeURIComponent(t),UA);if(r.status&&r.status!=200)throw new Error('TTS '+r.status);const b=await r.arrayBuffer();return URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}))}
+function stopSay(){SPK++;if(ACTX){ACTX.pause();ACTX=null}speechSynthesis.cancel()}
+async function say(text){stopSay();const id=SPK,cs=chunks(text);if(!cs.length)return;let nxt=clip(cs[0]);$st('Đang đọc…');
+try{for(let k=0;k<cs.length;k++){const u=await nxt;if(id!=SPK)return;if(k+1<cs.length)nxt=clip(cs[k+1]);await new Promise((ok,no)=>{const a=new Audio(u);ACTX=a;a.onended=ok;a.onerror=()=>no(new Error('không phát được âm thanh'));a.play().catch(no)})}$st('')}
+catch(e){if(id!=SPK)return;$st('Giọng online lỗi: '+e.message+'. Dùng giọng Windows.');const u=new SpeechSynthesisUtterance(text);u.lang='vi-VN';speechSynthesis.speak(u)}}
+const FULL={};
+async function fullText(i,box){try{const r=await tf(i.link,UA);if(r.status&&r.status>=400)throw new Error('HTTP '+r.status);
+const d=new DOMParser().parseFromString(await r.text(),'text/html');
+d.querySelectorAll('script,style,nav,footer,aside,figure,form,header,noscript').forEach(e=>e.remove());
+const root=d.querySelector('article')||d.querySelector('main')||d.body;
+let ps=[...root.querySelectorAll('p')].map(x=>x.textContent.replace(/\s+/g,' ').trim()).filter(t=>t.length>60);
+ps=ps.filter((t,k)=>ps.indexOf(t)==k).slice(0,40);
+if(ps.length<2)throw new Error('trang không cho lấy nội dung, có thể cần đăng nhập hoặc trả phí');
+box.innerHTML='';const ds=document.getElementById('ds');if(ds)ds.style.display='none';
+let k=0;const out=[];
+while(k<ps.length&&box.isConnected){const b=[];let n=0;while(k<ps.length&&(!b.length||n+ps[k].length<1200)){b.push(ps[k].slice(0,1200));n+=ps[k].length;k++}
+let tx=null;try{tx=(await tr(b.join('\n'))).split('\n')}catch(e){}
+if(!tx||tx.length!=b.length){tx=[];for(const q of b){try{tx.push(await tr(q))}catch(e){tx.push(q)}}}
+tx.forEach(t=>{out.push(t);const el=document.createElement('p');el.textContent=t;box.appendChild(el)})}
+FULL[i.link]=out.join(' ')}
+catch(e){box.innerHTML='<div class="hint">Không tải được toàn bài ('+esc(e.message)+'). Bấm Mở bài gốc để đọc.</div>'}}
+async function openItem(i){stopSay();const rd=document.getElementById('rd'),nm=all().find(s=>s.id==i.sid).name;
 const media=i.vid?'<iframe class="m" src="https://www.youtube-nocookie.com/embed/'+i.vid+'?cc_load_policy=1&cc_lang_pref=vi&hl=vi" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="hint">Bấm CC trong video và chọn dịch tự động sang tiếng Việt nếu chưa có phụ đề.</div>':i.img?'<img class="m" src="'+esc(i.img)+'">':'';
-rd.innerHTML='<button class="btn g" id="x">Đóng</button><h2>'+esc(C[i.title]||i.title)+'</h2><div class="hint">'+esc(nm)+' • '+ago(i.dt)+'</div>'+media+'<div class="bt"><button class="btn" id="sp">Đọc to</button><button class="btn g" id="op">Mở bài gốc</button><button class="btn g" id="hd">Ẩn nguồn này</button></div><p id="ds" class="wait">Đang dịch…</p><div class="hint">Tiêu đề gốc: '+esc(i.title)+'</div>';
-rd.classList.add('on');let vi=i.desc?C[i.desc]:'';
-document.getElementById('x').onclick=()=>{speechSynthesis.cancel();rd.classList.remove('on')};
+rd.innerHTML='<button class="btn g" id="x">Đóng</button><h2>'+esc(C[i.title]||i.title)+'</h2><div class="hint">'+esc(nm)+' • '+ago(i.dt)+'</div>'+media+'<div class="bt"><button class="btn" id="sp">Đọc to</button><button class="btn g" id="op">Mở bài gốc</button><button class="btn g" id="hd">Ẩn nguồn này</button></div><p id="ds" class="wait">Đang dịch…</p><div id="fl"><div class="hint">Đang tải và dịch toàn bài…</div></div><div class="hint">Tiêu đề gốc: '+esc(i.title)+'</div>';
+rd.classList.add('on');if(i.vid||!i.link)document.getElementById('fl').innerHTML='';else fullText(i,document.getElementById('fl'));let vi=i.desc?C[i.desc]:'';
+document.getElementById('x').onclick=()=>{stopSay();rd.classList.remove('on')};
 document.getElementById('op').onclick=()=>openU(i.link||'https://www.youtube.com/watch?v='+i.vid);
 document.getElementById('hd').onclick=()=>{S.on[i.sid]=false;sv('tt_s',S);rd.classList.remove('on');drawSrc();render()};
-document.getElementById('sp').onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((C[i.title]||i.title)+'. '+(vi||''));u.lang='vi-VN';speechSynthesis.speak(u);if(!speechSynthesis.getVoices().some(v=>v.lang.startsWith('vi')))alert('Windows chưa có giọng tiếng Việt. Vào Cài đặt > Thời gian và ngôn ngữ > Giọng nói để thêm.')};
+document.getElementById('sp').onclick=()=>say((C[i.title]||i.title)+'. '+(FULL[i.link]||vi||''));
 if(i.desc&&!vi){try{vi=C[i.desc]=await tr(i.desc);saveC()}catch(e){vi='Không dịch được ('+LASTERR+'). Hãy mở bài gốc để đọc.'}}
 const p=document.getElementById('ds');if(p){p.textContent=vi||'Bài này không có tóm tắt. Hãy mở bài gốc.';p.className=''}}
 document.getElementById('srcs').onchange=e=>{const id=e.target.dataset.id;if(!id)return;S.on[id]=e.target.checked;sv('tt_s',S);const s=all().find(x=>x.id==id);if(e.target.checked&&!DATA[id])load(s);else render()};

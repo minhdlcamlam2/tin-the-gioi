@@ -5,8 +5,8 @@
 :root{--bg:#eef1f6;--card:#fff;--tx:#14203a;--mu:#64708a;--ac:#2f6bff;--bd:#dde3ee;--chip:#e6ebf5;--sb:#0d1930;--sbt:#c9d4ec}
 @media(prefers-color-scheme:dark){:root{--bg:#0a1120;--card:#121c33;--tx:#e8edf8;--mu:#8a97b3;--ac:#6f9bff;--bd:#1f2b47;--chip:#1a2644;--sb:#070d1a}}
 *{box-sizing:border-box}
-body{margin:0;height:100vh;display:grid;grid-template-columns:276px 1fr;background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden}
-aside{background:var(--sb);color:var(--sbt);overflow:auto;padding:18px 14px}
+body{margin:0;height:100vh;display:grid;grid-template-columns:276px 1fr;grid-template-rows:minmax(0,1fr);background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden}
+aside{background:var(--sb);color:var(--sbt);overflow-y:scroll;padding:18px 14px}
 .brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:#fff;margin-bottom:18px}
 .grp{font-size:12px;color:#7f8eb0;margin:16px 6px 6px;font-weight:600}
 .row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;cursor:pointer}
@@ -17,14 +17,18 @@ aside{background:var(--sb);color:var(--sbt);overflow:auto;padding:18px 14px}
 .add{margin-top:18px;padding:10px;border-radius:10px;background:rgba(255,255,255,.06)}
 .add input{width:100%;margin:4px 0;padding:7px 9px;border-radius:7px;border:1px solid #2a3a5e;background:#0a1428;color:#fff;font:inherit}
 button{font:inherit;cursor:pointer}
+::-webkit-scrollbar{width:13px;height:13px}
+::-webkit-scrollbar-track{background:rgba(125,138,168,.15)}
+::-webkit-scrollbar-thumb{background:#7d8aa8;border-radius:8px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--ac);background-clip:content-box}
 .add button,.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:7px 14px}
 .btn.g{background:var(--chip);color:var(--tx)}
-main{display:flex;flex-direction:column;min-width:0}
+main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .top{display:flex;gap:12px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--bd);background:var(--card)}
 .top input[type=text]{flex:1;max-width:360px;padding:8px 12px;border-radius:9px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
 .top label{color:var(--mu);display:flex;gap:6px;align-items:center}
 #st{color:var(--mu);margin-left:auto;font-size:13px}
-#feed{flex:1;overflow:auto;padding:20px 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;align-content:start}
+#feed{flex:1;min-height:0;overflow-y:scroll;padding:20px 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;align-content:start}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
 .card:hover{border-color:var(--ac)}
 .th{height:150px;background:var(--chip) center/cover}
@@ -35,7 +39,7 @@ main{display:flex;flex-direction:column;min-width:0}
 .wait{opacity:.55}
 .og{font-size:12px;color:var(--mu);margin-top:6px;font-style:italic}
 .empty{grid-column:1/-1;text-align:center;color:var(--mu);padding:80px 0}
-#rd{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:var(--card);border-left:1px solid var(--bd);box-shadow:-12px 0 40px rgba(0,0,0,.25);overflow:auto;padding:20px 24px;transform:translateX(105%);transition:transform .2s}
+#rd{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:var(--card);border-left:1px solid var(--bd);box-shadow:-12px 0 40px rgba(0,0,0,.25);overflow-y:scroll;padding:20px 24px;transform:translateX(105%);transition:transform .2s}
 #rd.on{transform:none}
 #rd h2{font-size:22px;line-height:1.3;margin:12px 0 6px}
 #rd .m{width:100%;border-radius:10px;margin-top:8px;aspect-ratio:16/9;object-fit:cover;border:0;background:#000}
@@ -91,10 +95,13 @@ let img=th?th.getAttribute('url')||'':'';if(!img){const m=/<img[^>]+src=["']([^"
 const dt=Date.parse(g(e,'pubDate')||g(e,'published')||g(e,'updated'))||0;
 return{sid,title:strip(g(e,'title')),link,vid,img,dt,desc:strip(raw).slice(0,700)}}).filter(i=>i.title)}
 const UA={headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'}};let LASTERR='';
-async function tr(t){const tries=[
+async function trRaw(t){const tries=[
 async()=>{const r=await tf('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=vi&dt=t&q='+encodeURIComponent(t),UA);if(r.status&&r.status!=200)throw new Error('Google '+r.status);const j=await r.json();return j[0].map(x=>x[0]).join('')},
-async()=>{const r=await tf('https://api.mymemory.translated.net/get?langpair=en|vi&q='+encodeURIComponent(t.slice(0,480)),UA);const j=await r.json();const x=j.responseData&&j.responseData.translatedText;if(!x||/MYMEMORY WARNING/i.test(x))throw new Error('MyMemory hết lượt');return x}];
-for(const f of tries){try{return await f()}catch(e){LASTERR=String(e&&e.message||e)}}throw new Error(LASTERR)}
+async()=>{const r=await tf('https://api.mymemory.translated.net/get?langpair=en|vi&q='+encodeURIComponent(t.slice(0,480)),UA);const j=await r.json();const x=j.responseData&&j.responseData.translatedText;if(!x||/MYMEMORY WARNING/i.test(x))throw new Error('MyMemory hết lượt');return x},
+async()=>{const r=await tf('https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=vi&q='+encodeURIComponent(t),UA);const j=await r.json();const x=Array.isArray(j[0])?j[0][0]:j[0];if(!x)throw new Error('dict-chrome');return x}];
+for(let a=0;a<3;a++){for(const f of tries){try{return await f()}catch(e){LASTERR=String(e&&e.message||e)}}await new Promise(r=>setTimeout(r,1500*(a+1)))}throw new Error(LASTERR)}
+let QT=Promise.resolve();
+function tr(t){const p=QT.then(()=>trRaw(t));QT=p.catch(()=>{}).then(()=>new Promise(r=>setTimeout(r,300)));return p}
 function saveC(){if(Object.keys(C).length>2500)C={};sv('tt_c',C)}
 async function transTitles(items){const need=items.filter(i=>!C[i.title]);if(!need.length)return;
 try{const out=(await tr(need.map(i=>i.title).join('\n'))).split('\n');
@@ -128,11 +135,12 @@ let ps=[...root.querySelectorAll('p')].map(x=>x.textContent.replace(/\s+/g,' ').
 ps=ps.filter((t,k)=>ps.indexOf(t)==k).slice(0,40);
 if(ps.length<2)throw new Error('trang không cho lấy nội dung, có thể cần đăng nhập hoặc trả phí');
 box.innerHTML='';const ds=document.getElementById('ds');if(ds)ds.style.display='none';
-let k=0;const out=[];
-while(k<ps.length&&box.isConnected){const b=[];let n=0;while(k<ps.length&&(!b.length||n+ps[k].length<1200)){b.push(ps[k].slice(0,1200));n+=ps[k].length;k++}
+let k=0,dead=0;const out=[];
+while(k<ps.length&&box.isConnected&&!dead){const b=[];let n=0;while(k<ps.length&&(!b.length||n+ps[k].length<1200)){b.push(ps[k].slice(0,1200));n+=ps[k].length;k++}
 let tx=null;try{tx=(await tr(b.join('\n'))).split('\n')}catch(e){}
-if(!tx||tx.length!=b.length){tx=[];for(const q of b){try{tx.push(await tr(q))}catch(e){tx.push(q)}}}
+if(!tx||tx.length!=b.length){tx=[];for(const q of b){if(dead){tx.push(q);continue}try{tx.push(await tr(q))}catch(e){dead=1;tx.push(q)}}}
 tx.forEach(t=>{out.push(t);const el=document.createElement('p');el.textContent=t;box.appendChild(el)})}
+if(dead){ps.slice(k).forEach(t=>{const el=document.createElement('p');el.textContent=t;box.appendChild(el)});box.insertAdjacentHTML('afterbegin','<div class="hint">Dịch tạm lỗi ('+esc(LASTERR)+'). Phần chưa dịch được giữ tiếng Anh, bấm Mở bài gốc nếu cần.</div>')}
 FULL[i.link]=out.join(' ')}
 catch(e){box.innerHTML='<div class="hint">Không tải được toàn bài ('+esc(e.message)+'). Bấm Mở bài gốc để đọc.</div>'}}
 async function openItem(i){stopSay();const rd=document.getElementById('rd'),nm=all().find(s=>s.id==i.sid).name;
